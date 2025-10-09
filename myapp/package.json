@@ -6,7 +6,6 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "migrate:dev": "DATABASE_URL=$DATABASE_URL npx prisma migrate dev"
-
   },
   "author": "",
   "license": "ISC",
