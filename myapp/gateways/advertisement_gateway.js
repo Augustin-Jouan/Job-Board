@@ -2,13 +2,13 @@ import prisma from '../persistence/prisma.js';
 
 class AdvertisementGateway {
   async getAll() {
-    let data = await prisma.recruiter.findMany();
+    let data = await prisma.advertisement.findMany();
     console.log(data);
     return data;
   }
 
   async get(uuid) {
-    let data = await prisma.recruiter.findUnique({
+    let data = await prisma.advertisement.findUnique({
       where: {
         id: uuid
       }
@@ -18,13 +18,13 @@ class AdvertisementGateway {
   }
 
   async create(jsonData) {
-    let createdData = await prisma.recruiter.create(jsonData)
+    let createdData = await prisma.advertisement.create(jsonData)
     console.log(createdData);
     return createdData;
   }
 
   async update(uuid, jsonData) {
-    let updatedData = await prisma.recruiter.update({
+    let updatedData = await prisma.advertisement.update({
       where: {
         id: uuid
       },
@@ -35,7 +35,7 @@ class AdvertisementGateway {
   }
 
   async delete(uuid) {
-    let deletedData = await prisma.recruiter.delete({
+    let deletedData = await prisma.advertisement.delete({
       where: {
         id: uuid,
       }
