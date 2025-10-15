@@ -1,61 +1,52 @@
 document.addEventListener("DOMContentLoaded", async () => {
-  const container = document.querySelector(".job-container");
+  const params = new URLSearchParams(window.location.search);
+  const jobId = params.get("id"); // récupère l'id de l'offre depuis l'URL
+  const offerContainer = document.getElementById("offer-container");
+  const form = document.getElementById("application-form");
+  const msg = document.getElementById("msg");
 
-  async function loadJobs() {
-    try {
-      const res = await fetch("http://127.0.0.1:3000/api/v1/advertisements");
-      if (!res.ok) throw new Error("Impossible de charger les offres");
+  // Charger les infos de l'offre
+  try {
+    const res = await fetch(`http://127.0.0.1:3000/api/v1/advertisements/${jobId}`);
+    if (!res.ok) throw new Error("Offre introuvable");
+    const offer = await res.json();
 
-      const jobs = await res.json();
-
-      // Si aucune offre
-      if (!jobs || jobs.length === 0) {
-        container.innerHTML = `<p class="text-center text-gray-500 col-span-3">Aucune offre disponible pour le moment.</p>`;
-        return;
-      }
-
-      container.innerHTML = "";
-
-      // Tri alphabétique des offres par entreprise
-      jobs.sort((a, b) => (a.company?.name || "").localeCompare(b.company?.name || ""));
-
-      jobs.forEach((job) => {
-        const card = document.createElement("div");
-        card.className =
-          "bg-white rounded-xl shadow-md p-5 hover:shadow-lg transition cursor-pointer border border-gray-200";
-
-        // Structure de la carte
-        card.innerHTML = `
-          <div class="flex flex-col h-full justify-between">
-            <div>
-              <h3 class="text-xl font-semibold text-blue-700 mb-1">${job.title}</h3>
-              <p class="text-gray-600 text-sm mb-1">${job.company?.name ?? "Entreprise inconnue"}</p>
-              <p class="text-gray-500 text-sm mb-2">${job.city} • ${job.workingTime}</p>
-              <p class="text-gray-700 text-sm mb-4">${job.shortDescription}</p>
-            </div>
-            <div class="flex justify-between items-center mt-2">
-              <span class="text-sm text-gray-600 font-medium">${job.wages ?? "Salaire non précisé"}</span>
-              <button class="bg-blue-600 hover:bg-blue-700 text-white text-sm py-1 px-3 rounded">Voir l'offre</button>
-            </div>
-          </div>
-        `;
-
-        // Clique sur la carte ou le bouton = redirection vers la page de l’offre
-        card.addEventListener("click", () => {
-          window.location.href = `job_ad.html?id=${job.id}`;
-        });
-
-        container.appendChild(card);
-      });
-    } catch (err) {
-      console.error("Erreur lors du chargement des offres :", err);
-      container.innerHTML = `
-        <p class="text-center text-red-600 col-span-3">
-          Une erreur est survenue lors du chargement des offres.
-        </p>`;
-    }
+    offerContainer.innerHTML = `
+      <h2 class="text-3xl font-bold mb-2">${offer.title}</h2>
+      <p class="text-gray-600 mb-2"><strong>Entreprise :</strong> ${offer.company.name}</p>
+      <p class="text-gray-600 mb-4">${offer.city} • ${offer.remoteWork}</p>
+      <p class="mb-4"><strong>Description courte :</strong> ${offer.shortDescription}</p>
+      <p class="mb-4"><strong>Description complète :</strong> ${offer.fullDescription}</p>
+      <p class="text-gray-700"><strong>Salaire :</strong> ${offer.wages}</p>
+    `;
+  } catch (err) {
+    console.error(err);
+    offerContainer.innerHTML = `<p class="text-red-600 text-center">Erreur lors du chargement de l'offre.</p>`;
   }
 
-  // Charger les offres au démarrage
-  loadJobs();
+  // Soumission du formulaire
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault(); // ⛔ empêche l'envoi en GET dans l'URL
+
+    const data = Object.fromEntries(new FormData(form).entries());
+    data.advertisementId = jobId; // associer à l'offre
+
+    try {
+      const res = await fetch("http://127.0.0.1:3000/api/v1/applications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+
+      if (!res.ok) throw new Error(await res.text());
+
+      msg.textContent = "Candidature envoyée avec succès 🎉";
+      msg.className = "text-center text-green-600 font-semibold mt-4";
+      form.reset();
+    } catch (err) {
+      console.error(err);
+      msg.textContent = "Erreur lors de l'envoi de votre candidature 😕";
+      msg.className = "text-center text-red-600 font-semibold mt-4";
+    }
+  });
 });
